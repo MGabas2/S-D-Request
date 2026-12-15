@@ -108,6 +108,7 @@ async function mountCaptcha(p) {
     if (window.turnstile) {
       tsWidget = window.turnstile.render(box, {
         sitekey: cfg.turnstileSiteKey,
+        size: "flexible",   // fills the box width (min 300px) instead of a small fixed box
         callback: (t) => { tsToken = t; document.getElementById(p + "-captcha-e").textContent = ""; },
         "expired-callback": () => { tsToken = ""; },
         "error-callback": () => { tsToken = ""; },
