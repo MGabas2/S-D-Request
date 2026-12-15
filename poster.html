@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>Office QR poster</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="/css/app.css">
+</head>
+<body>
+<header class="band site-head"><div class="wrap"><div class="top"><div><h1>QA Office requests</h1><p class="demo">Print this and post it in the QA Office</p></div></div></div></header>
+<main class="band"><div class="wrap">
+  <div class="poster" style="margin:0 auto">
+    <div style="font-size:26px;font-weight:500;line-height:1.1">QA Office requests</div>
+    <p style="margin:6px 0 16px">Scan to submit a service or document request, or to track one. No account needed.</p>
+    <div class="qr" id="pqr"></div>
+    <div class="url" id="purl"></div>
+  </div>
+  <div class="actions" style="justify-content:center;margin-top:18px"><button type="button" id="print">Print poster</button></div>
+</div></main>
+<script src="/vendor/qrcode.min.js"></script>
+<script type="module" src="/js/poster.js"></script>
+</body>
+</html>
