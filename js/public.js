@@ -26,6 +26,7 @@ const fiscalYears = () => { const y = manilaYear(); return [y - 2, y - 1, y, y +
 
 // ── Router ──
 function route() {
+  removeCaptcha();   // switching pages: stop the old security check before the page is replaced
   const v = (location.hash.slice(1) || "home").split("-")[0];
   document.querySelectorAll("nav a").forEach(a => {
     const on = a.dataset.v === (v === "service" || v === "document" ? "home" : v);
@@ -101,7 +102,7 @@ function startClock(p) {
   tick(); clock = setInterval(tick, 15000);
 }
 async function mountCaptcha(p) {
-  tsToken = ""; tsWidget = null;
+  removeCaptcha();
   const box = document.getElementById(p + "-ts");
   const cfg = await config();
   const wait = (n = 0) => {
@@ -118,6 +119,13 @@ async function mountCaptcha(p) {
     else box.textContent = "The security check couldn't load. Check your connection and reload the page.";
   };
   wait();
+}
+// Fully remove a security check that is no longer on screen. Without this, Cloudflare keeps
+// running the old (already removed) box, which fills the console with postMessage errors.
+function removeCaptcha() {
+  tsToken = "";
+  if (window.turnstile && tsWidget !== null) { try { window.turnstile.remove(tsWidget); } catch { /* already gone */ } }
+  tsWidget = null;
 }
 const resetCaptcha = () => { tsToken = ""; if (window.turnstile && tsWidget !== null) window.turnstile.reset(tsWidget); };
 
