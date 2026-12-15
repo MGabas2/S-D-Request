@@ -234,11 +234,11 @@ function vDocument() {
         <div id="dr-docother-box" hidden style="margin:0 0 6px 30px"><label class="l" for="dr-docother">Which document?</label><input type="text" id="dr-docother" maxlength="200"><div class="err" id="dr-docother-e"></div></div>
         <div class="err" id="dr-doc-e"></div>
       </fieldset>
-      <div id="dr-h" hidden style="margin-bottom:18px"><label class="l" for="dr-file">H. Upload file requirement</label><p class="hint">Approved Activity Proposal (.pdf or .docx), up to 10 MB.</p><input type="file" id="dr-file" accept=".pdf,.docx"><div class="err" id="dr-file-e"></div></div>
-      <div id="dr-i" hidden style="margin-bottom:18px"><span style="display:block;font-weight:600;margin-bottom:6px">I. Fiscal year and semester (coverage)</span>
+      <div id="dr-fyblock" hidden style="margin-bottom:18px"><span style="display:block;font-weight:600;margin-bottom:6px">H. Fiscal year and semester (coverage)</span>
         <div class="row2"><div><label class="l" for="dr-fy" style="font-weight:400">Fiscal year</label><select id="dr-fy"><option value="">Select…</option>${fiscalYears().map(y => `<option>${y}</option>`).join("")}</select></div>
         <div><label class="l" for="dr-sem" style="font-weight:400">Semester</label><select id="dr-sem"><option value="">Select…</option>${SEMS.map(s => `<option>${s}</option>`).join("")}</select></div></div>
         <div class="err" id="dr-fy-e"></div></div>
+      <div id="dr-upload" hidden style="margin-bottom:18px"><label class="l" for="dr-file">I. Upload file requirement</label><p class="hint">Approved Activity Proposal (.pdf or .docx), up to 10 MB.</p><input type="file" id="dr-file" accept=".pdf,.docx"><div class="err" id="dr-file-e"></div></div>
       <div><label class="l" for="dr-purpose">J. Purpose of request</label><textarea id="dr-purpose" maxlength="1000"></textarea><div class="err" id="dr-purpose-e"></div></div>
       ${captchaBox("dr")}
       <div class="err" id="dr-form-e"></div>
@@ -257,8 +257,10 @@ function vDocument() {
     document.getElementById("dr-n-box").hidden = c !== "n";
     document.getElementById("dr-other-box").hidden = c !== "other";
     document.getElementById("dr-docother-box").hidden = d !== "Other";
-    document.getElementById("dr-h").hidden = d !== "Activity / Program Evaluation";
-    document.getElementById("dr-i").hidden = !(d === "Certificate on Client Satisfaction Rating" || d === "Activity / Program Evaluation");
+    // H. Fiscal year and semester: only for the Certificate on Client Satisfaction Rating
+    document.getElementById("dr-fyblock").hidden = d !== "Certificate on Client Satisfaction Rating";
+    // I. Upload file requirement: only for Activity / Program Evaluation
+    document.getElementById("dr-upload").hidden = d !== "Activity / Program Evaluation";
   };
   form.addEventListener("change", sync); sync();
   form.addEventListener("submit", async (ev) => {
@@ -277,13 +279,13 @@ function vDocument() {
     if (d === "Other" && !val("dr-docother")) e.docother = "Say which document you need.";
     let f = null;
     if (d === "Activity / Program Evaluation") { f = document.getElementById("dr-file").files[0]; const fe = await checkFile(f, ["pdf", "docx"]); if (fe) e.file = fe; }
-    const needsI = d === "Certificate on Client Satisfaction Rating" || d === "Activity / Program Evaluation";
-    if (needsI && (!val("dr-fy") || !val("dr-sem"))) e.fy = "Choose the fiscal year and semester.";
+    const needsFY = d === "Certificate on Client Satisfaction Rating";
+    if (needsFY && (!val("dr-fy") || !val("dr-sem"))) e.fy = "Choose the fiscal year and semester.";
     if (Object.keys(e).length) return showErrors("dr", e);
     await submitRequest("dr", {
       kind: "DR", name: val("dr-name"), email: val("dr-email"), position: val("dr-position"), office: val("dr-office"), officeOther: val("dr-office-other"),
       docType: t, link: t === "Link (Google Form)" ? val("dr-link") : "", copies: c, copiesN: Number(val("dr-n")), copiesOther: Number(val("dr-othern")),
-      specific: d, specificOther: val("dr-docother"), fiscalYear: needsI ? val("dr-fy") : "", semester: needsI ? val("dr-sem") : "",
+      specific: d, specificOther: val("dr-docother"), fiscalYear: needsFY ? val("dr-fy") : "", semester: needsFY ? val("dr-sem") : "",
       purpose: val("dr-purpose"),
     }, f, btn);
   });

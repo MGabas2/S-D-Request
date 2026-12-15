@@ -75,13 +75,14 @@ export function validate(b) {
     } else row.specific = d;
 
     const needsFile = d === "Activity / Program Evaluation";
-    const needsI = d === "Certificate on Client Satisfaction Rating" || needsFile;
+    // Fiscal year and semester only for the Certificate; Activity / Program Evaluation needs the file only.
+    const needsFY = d === "Certificate on Client Satisfaction Rating";
     if (needsFile) {
       const fe = checkFileMeta(b.file, ["pdf", "docx"]);
       if (fe) e.file = fe; else { file = b.file; fileAllowed = ["pdf", "docx"]; }
     }
     row.fiscal_year = null; row.semester = null;
-    if (needsI) {
+    if (needsFY) {
       if (!fiscalYears().includes(b.fiscalYear) || !SEMS.includes(b.semester)) e.fy = "Choose the fiscal year and semester.";
       else { row.fiscal_year = b.fiscalYear; row.semester = b.semester; }
     }
