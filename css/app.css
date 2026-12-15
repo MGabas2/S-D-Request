@@ -26,9 +26,9 @@ form,.panel{background:var(--plane);border:1px solid var(--line);padding:clamp(1
 fieldset{border:0;margin:0 0 18px;padding:0}
 legend,label.l{display:block;font-weight:600;margin-bottom:6px}
 .hint{font-size:13px;color:var(--mute);font-weight:400;margin:-2px 0 6px}
-input[type=text],input[type=email],input[type=url],input[type=number],select,textarea{width:100%;font:16px/1.4 inherit;font-family:inherit;padding:10px 12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:2px;min-height:44px}
+input[type=text],input[type=email],input[type=url],input[type=number],select,textarea{width:100%;font-family:inherit;font-size:16px;line-height:1.4;padding:10px 12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:2px;min-height:44px}
 textarea{min-height:96px;resize:vertical}
-input[type=file]{font:15px inherit;font-family:inherit;max-width:100%}
+input[type=file]{font-family:inherit;font-size:15px;max-width:100%}
 .opt{display:flex;gap:10px;align-items:flex-start;padding:8px 0;min-height:40px;cursor:pointer}
 .opt input{width:20px;height:20px;margin:2px 0 0;flex:none;accent-color:#111}
 .row2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:14px}
@@ -36,7 +36,7 @@ input[type=file]{font:15px inherit;font-family:inherit;max-width:100%}
 .err{color:var(--bad);font-size:13px;margin-top:4px;min-height:0}
 .err:empty{display:none}
 .ro{background:var(--plane2);padding:10px 12px;font-variant-numeric:tabular-nums}
-button,.btn{font:600 15px/1 inherit;font-family:inherit;padding:12px 18px;min-height:44px;border:1px solid var(--ink);background:var(--bg);color:var(--ink);cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;gap:6px;border-radius:2px}
+button,.btn{font-family:inherit;font-size:16px;font-weight:600;line-height:1.2;padding:12px 18px;min-height:44px;border:1px solid var(--ink);background:var(--bg);color:var(--ink);cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;gap:6px;border-radius:2px}
 button.go,.btn.go{background:var(--y);color:#111;border-color:#111}
 button.dark{background:var(--ink);color:var(--bg)}
 button:disabled{opacity:.45;cursor:not-allowed}
@@ -59,7 +59,7 @@ tbody tr{cursor:pointer}tbody tr:hover{background:var(--plane)}
 .tag.returned{color:var(--bad);border-color:var(--bad)}
 .tag.pending_confirmation{border-style:dashed;color:var(--mute);border-color:var(--mute)}
 .chips{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}
-.chip{font:600 13px inherit;font-family:inherit;padding:8px 12px;min-height:40px;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:20px;cursor:pointer}
+.chip{font-family:inherit;font-size:13px;font-weight:600;padding:8px 12px;min-height:40px;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:20px;cursor:pointer}
 .chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .filters{display:flex;flex-wrap:wrap;gap:10px}
 .filters input{flex:1 1 220px;width:auto}.filters select{width:auto;flex:0 1 220px}
