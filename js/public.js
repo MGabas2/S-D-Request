@@ -2,6 +2,7 @@
 //  QA Office Requests — public page (forms + track a request)
 // ============================================================
 import { esc, api, config, checkFile, uploadToSlot, stepsHtml, WHERE } from "./common.js";
+import { OFFICES, OTHER_OFFICE } from "./offices.js";
 
 const SR_CHOICES = ["Review of documents", "Request for activity/program evaluation", "Documents for signature"];
 const DOC_TYPES = ["Original copy", "Photocopy", "E-Copy", "Link (Google Form)"];
@@ -11,6 +12,13 @@ const GOOGLE_FORM = /^https:\/\/(docs\.google\.com\/forms\/|forms\.gle\/)[^\s<>"
 const EMAIL = /^[^\s@<>"'(),;:]+@[^\s@<>"'(),;:]+\.[a-z]{2,}$/i;
 
 const app = document.getElementById("app");
+document.addEventListener("change", (ev) => {
+  const p = ev.target?.dataset?.office;
+  if (!p) return;
+  const wrap = document.getElementById(p + "-office-other-wrap");
+  wrap.hidden = ev.target.value !== OTHER_OFFICE;
+  if (!wrap.hidden) document.getElementById(p + "-office-other").focus();
+});
 const val = (id) => (document.getElementById(id)?.value || "").trim();
 const radio = (name) => document.querySelector(`input[name="${name}"]:checked`)?.value || "";
 const manilaYear = () => Number(new Intl.DateTimeFormat("en", { timeZone: "Asia/Manila", year: "numeric" }).format(new Date()));
@@ -79,7 +87,10 @@ const who = (p) => `
   <div><span style="display:block;font-weight:600;margin:14px 0 6px">Date and time</span><div class="ro" id="${p}-when"></div><p class="hint" style="margin-top:4px">Recorded automatically by the server when you submit.</p></div>
   <div class="row2">
     <div><label class="l" for="${p}-position">Position/Designation</label><input type="text" id="${p}-position" maxlength="120"><div class="err" id="${p}-position-e"></div></div>
-    <div><label class="l" for="${p}-office">Office/Unit</label><input type="text" id="${p}-office" maxlength="120"><div class="err" id="${p}-office-e"></div></div>
+    <div><label class="l" for="${p}-office">Office/Unit</label>
+      <select id="${p}-office" data-office="${p}"><option value="">Select your office or unit</option>${OFFICES.map(o => `<option>${esc(o)}</option>`).join("")}<option value="${OTHER_OFFICE}">Other (not in the list)</option></select>
+      <div id="${p}-office-other-wrap" hidden style="margin-top:8px"><label class="l" for="${p}-office-other">Type your office or unit</label><input type="text" id="${p}-office-other" maxlength="120"></div>
+      <div class="err" id="${p}-office-e"></div></div>
   </div>`;
 const captchaBox = (p) => `<fieldset style="margin-top:18px"><legend>Security check</legend><div class="ts-box" id="${p}-ts"></div><div class="err" id="${p}-captcha-e"></div></fieldset>`;
 
@@ -122,7 +133,8 @@ function commonErrors(p) {
   if (!val(p + "-name")) e.name = "Enter your name.";
   if (!EMAIL.test(val(p + "-email"))) e.email = "Enter a valid email address.";
   if (!val(p + "-position")) e.position = "Enter your position or designation.";
-  if (!val(p + "-office")) e.office = "Enter your office or unit.";
+  if (!val(p + "-office")) e.office = "Select your office or unit.";
+  else if (val(p + "-office") === OTHER_OFFICE && !val(p + "-office-other")) e.office = "Type your office or unit.";
   if (!val(p + "-purpose")) e.purpose = "Enter the purpose of your request.";
   if (!tsToken) e.captcha = "Complete the security check.";
   return e;
@@ -181,7 +193,7 @@ function vService() {
     if (Object.keys(e).length) return showErrors("sr", e);
     await submitRequest("sr", {
       kind: "SR", choice: radio("sr-choice"), name: val("sr-name"), email: val("sr-email"),
-      position: val("sr-position"), office: val("sr-office"), purpose: val("sr-purpose"),
+      position: val("sr-position"), office: val("sr-office"), officeOther: val("sr-office-other"), purpose: val("sr-purpose"),
     }, f, btn);
   });
 }
@@ -259,7 +271,7 @@ function vDocument() {
     if (needsI && (!val("dr-fy") || !val("dr-sem"))) e.fy = "Choose the fiscal year and semester.";
     if (Object.keys(e).length) return showErrors("dr", e);
     await submitRequest("dr", {
-      kind: "DR", name: val("dr-name"), email: val("dr-email"), position: val("dr-position"), office: val("dr-office"),
+      kind: "DR", name: val("dr-name"), email: val("dr-email"), position: val("dr-position"), office: val("dr-office"), officeOther: val("dr-office-other"),
       docType: t, link: t === "Link (Google Form)" ? val("dr-link") : "", copies: c, copiesN: Number(val("dr-n")), copiesOther: Number(val("dr-othern")),
       specific: d, specificOther: val("dr-docother"), fiscalYear: needsI ? val("dr-fy") : "", semester: needsI ? val("dr-sem") : "",
       purpose: val("dr-purpose"),

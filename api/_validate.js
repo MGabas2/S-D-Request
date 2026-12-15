@@ -1,6 +1,7 @@
 // Server-side form rules. The browser checks the same things for quick
 // feedback, but only this file decides what gets saved.
 import { checkFileMeta } from "./_lib.js";
+import { OFFICES, OTHER_OFFICE } from "../js/offices.js";
 
 export const SR_CHOICES = ["Review of documents", "Request for activity/program evaluation", "Documents for signature"];
 export const DOC_TYPES = ["Original copy", "Photocopy", "E-Copy", "Link (Google Form)"];
@@ -28,7 +29,11 @@ function common(b, e) {
   if (!out.name) e.name = "Enter your name.";
   if (!EMAIL.test(out.email)) e.email = "Enter a valid email address.";
   if (!out.position) e.position = "Enter your position or designation.";
-  if (!out.office) e.office = "Enter your office or unit.";
+  // Office must be one from the list, or "Other" with the office typed in (that typed text is what's saved).
+  if (out.office === OTHER_OFFICE) {
+    out.office = str(b.officeOther, 120);
+    if (!out.office) e.office = "Type your office or unit.";
+  } else if (!OFFICES.includes(out.office)) e.office = "Select your office or unit from the list.";
   if (!out.purpose) e.purpose = "Enter the purpose of your request.";
   return out;
 }

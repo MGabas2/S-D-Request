@@ -1,20 +1,50 @@
-// QA only: private upload slot for the final copy kept for QA records.
-import { admin, send, onlyPost, getStaff, checkFileMeta, extOf, BUCKET } from "./_lib.js";
+// BatSC offices and units for the "Office/Unit" dropdown (list from the QA Office).
+// Used by the form AND by the server check, so the two can never disagree.
+// To add or rename an office, edit this list only; it is sorted A to Z automatically.
+export const OTHER_OFFICE = "Other";
 
-export default async function handler(req, res) {
-  if (!onlyPost(req, res)) return;
-  try {
-    const staff = await getStaff(req);
-    if (!staff || staff.role !== "qa") return send(res, 403, { error: "Not allowed." });
-    const { id, file } = req.body || {};
-    if (typeof id !== "string" || !/^[0-9a-f-]{36}$/.test(id)) return send(res, 400, { error: "Invalid request." });
-    const fe = checkFileMeta(file, ["pdf", "docx"]);
-    if (fe) return send(res, 400, { error: fe });
-    const { data: r } = await admin().from("requests").select("status").eq("id", id).maybeSingle();
-    if (!r || !["in_progress", "signed"].includes(r.status)) return send(res, 409, { error: "This request has changed. Refresh the page." });
-    const path = `${id}/record-${Date.now()}.${extOf(file.name)}`;
-    const { data, error } = await admin().storage.from(BUCKET).createSignedUploadUrl(path);
-    if (error) { console.error(error); return send(res, 500, { error: "Couldn't prepare the upload." }); }
-    return send(res, 200, { url: data.signedUrl, path });
-  } catch (e) { console.error(e); return send(res, 500, { error: "Something went wrong. Please try again." }); }
-}
+export const OFFICES = [
+  "Accounting Office",
+  "Agriculture Department",
+  "Bids and Awards Committee",
+  "Budget Office",
+  "Cash Office",
+  "Gender and Development",
+  "General Services Office",
+  "Guidance and Counselling Office",
+  "Hospitality and Tourism Management Department",
+  "Human Resource Management Office",
+  "Information Office",
+  "Information Technology Office",
+  "Internal Audit Office",
+  "Legal Office",
+  "Library Service",
+  "Medical Service",
+  "NSTP Office",
+  "Office of the Board Secretary",
+  "Office of the Chief Administrative Officer",
+  "Office of the Director for Administration and Finance Services",
+  "Office of the Director for Auxiliary Service",
+  "Office of the Director for Extension and Training",
+  "Office of the Director for Instruction",
+  "Office of the Director for Internationalization and External Linkages",
+  "Office of the Director for Research and Development",
+  "Office of the Director for Student Services",
+  "Office of the President",
+  "Office of the Supervising Administrative Officer",
+  "Office of the Vice President",
+  "Planning Office",
+  "Procurement Office",
+  "Project Development Office",
+  "Quality Assurance Office",
+  "Records Office",
+  "Registrar's Office",
+  "Scholarship Office",
+  "Socio-Cultural Office",
+  "Sports Office",
+  "Student Publication Office",
+  "Supply and Property Management Office",
+  "Supreme Student Council",
+  "Teacher Education Department",
+  "Technology Department",
+].sort((a, b) => a.localeCompare(b, "en", { sensitivity: "base" }));
