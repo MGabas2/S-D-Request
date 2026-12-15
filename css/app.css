@@ -578,6 +578,9 @@
     min-height: 80px;
     margin-bottom: 8px;
     overflow: visible;
+    /* Keep the security check above everything else on the form */
+    position: relative;
+    z-index: 10;
   }
   /* Space between the security check and the Submit/Cancel buttons */
   form .actions {

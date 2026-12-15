@@ -109,6 +109,7 @@ async function mountCaptcha(p) {
       tsWidget = window.turnstile.render(box, {
         sitekey: cfg.turnstileSiteKey,
         size: "flexible",   // fills the box width (min 300px) instead of a small fixed box
+        theme: "light",     // always a white box, so it stands out on the dark form
         callback: (t) => { tsToken = t; document.getElementById(p + "-captcha-e").textContent = ""; },
         "expired-callback": () => { tsToken = ""; },
         "error-callback": () => { tsToken = ""; },
