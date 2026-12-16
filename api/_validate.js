@@ -16,9 +16,9 @@ const str = (v, max) => {
   return v.replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, "").trim().slice(0, max);
 };
 
+// Fiscal year choices for the Certificate. Keep in sync with js/public.js.
 function fiscalYears() {
-  const y = Number(new Intl.DateTimeFormat("en", { timeZone: "Asia/Manila", year: "numeric" }).format(new Date()));
-  return [y - 2, y - 1, y, y + 1].map(s => `${s}-${s + 1}`);
+  return ["2026", "2027"];
 }
 
 function common(b, e) {

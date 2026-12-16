@@ -37,7 +37,7 @@ create table public.requests (
   link            text check (link is null or link ~* '^https://(docs\.google\.com/forms/|forms\.gle/)[^\s<>"'']+$'),
   copies          text check (copies is null or length(copies) <= 20),
   specific        text check (specific is null or length(specific) <= 220),
-  fiscal_year     text check (fiscal_year is null or fiscal_year ~ '^\d{4}-\d{4}$'),
+  fiscal_year     text check (fiscal_year is null or fiscal_year ~ '^\d{4}(-\d{4})?$'),
   semester        text check (semester is null or semester in ('1st Semester','2nd Semester','Summer')),
   file_path       text,
   file_name       text,

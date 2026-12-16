@@ -21,8 +21,8 @@ document.addEventListener("change", (ev) => {
 });
 const val = (id) => (document.getElementById(id)?.value || "").trim();
 const radio = (name) => document.querySelector(`input[name="${name}"]:checked`)?.value || "";
-const manilaYear = () => Number(new Intl.DateTimeFormat("en", { timeZone: "Asia/Manila", year: "numeric" }).format(new Date()));
-const fiscalYears = () => { const y = manilaYear(); return [y - 2, y - 1, y, y + 1].map(s => `${s}-${s + 1}`); };
+// Fiscal year choices for the Certificate. Keep in sync with api/_validate.js.
+const fiscalYears = () => ["2026", "2027"];
 
 // ── Router ──
 function route() {
