@@ -83,7 +83,7 @@ function vTrack() {
 const who = (p) => `
   <div class="row2">
     <div><label class="l" for="${p}-name">Name of requestor</label><input type="text" id="${p}-name" maxlength="120" autocomplete="name"><div class="err" id="${p}-name-e"></div></div>
-    <div><label class="l" for="${p}-email">Email address</label><p class="hint">Your confirmation link and updates go here.</p><input type="email" id="${p}-email" maxlength="160" autocomplete="email"><div class="err" id="${p}-email-e"></div></div>
+    <div><label class="l" for="${p}-email">Email address</label><input type="email" id="${p}-email" maxlength="160" autocomplete="email" aria-describedby="${p}-email-h"><p class="hint hint-below" id="${p}-email-h">Your confirmation link and updates go here.</p><div class="err" id="${p}-email-e"></div></div>
   </div>
   <div><span style="display:block;font-weight:600;margin:14px 0 6px">Date and time</span><div class="ro" id="${p}-when"></div><p class="hint" style="margin-top:4px">Recorded automatically by the server when you submit.</p></div>
   <div class="row2">
