@@ -25,8 +25,7 @@ const SIDE = `
       <ol>
         <li>We email you a link. Open it to confirm the request.</li>
         <li>You get a tracking number and a private tracking page.</li>
-        <li>The QA Office works on it, and forwards it to the Office of the President if a signature is needed.</li>
-        <li>When it's ready, claim it in person at the QA Office.</li>
+        <li>Use your tracking number on the "Track a request" page to see where your request is anytime, and bring it when you claim your document at the QA Office.</li>
       </ol>
     </div>
     <div class="tip"><b>Can't find the email?</b> Check your Spam folder. The confirmation link expires in 24 hours.</div>
@@ -284,13 +283,11 @@ function vDocument() {
         <div class="optgrid" role="radiogroup" aria-labelledby="dr-type-l">${DOC_TYPES.map((c, i) => `<label class="opt"><input type="radio" name="dr-type" value="${esc(c)}" id="dr-type-${i}"><span>${esc(c)}</span></label>`).join("")}</div>
         <div class="err" id="dr-type-e"></div>
         <div id="dr-link-box" hidden class="reveal"><label class="l" for="dr-link">Google Form link</label><p class="hint">Must start with https://docs.google.com/forms/ or https://forms.gle/</p><input type="url" id="dr-link" maxlength="500" placeholder="https://forms.gle/…"><div class="err" id="dr-link-e"></div></div>
-        <span class="sub" id="dr-copies-l">Number of copies</span>
+        <span class="sub" id="dr-copies-l">Copies</span>
         <div role="radiogroup" aria-labelledby="dr-copies-l">
+        <label class="opt"><input type="radio" name="dr-copies" value="count" id="dr-copies-count"> Number of copies</label>
+        <div id="dr-count-box" hidden class="indent"><label class="l" for="dr-count">How many copies?</label><input type="number" id="dr-count" min="1" max="500" inputmode="numeric" placeholder="1–500"></div>
         <label class="opt"><input type="radio" name="dr-copies" value="na" id="dr-copies-na"> Not applicable</label>
-        <label class="opt"><input type="radio" name="dr-copies" value="n" id="dr-copies-n"> 1 to 10</label>
-        <div id="dr-n-box" hidden class="indent"><label class="l" for="dr-n">How many?</label><select id="dr-n">${Array.from({ length: 10 }, (_, i) => `<option>${i + 1}</option>`).join("")}</select></div>
-        <label class="opt"><input type="radio" name="dr-copies" value="other" id="dr-copies-other"> Others</label>
-        <div id="dr-other-box" hidden class="indent"><label class="l" for="dr-othern">Number of copies</label><input type="number" id="dr-othern" min="11" max="500" inputmode="numeric"></div>
         </div>
         <div class="err" id="dr-copies-e"></div>
         <p class="hint" id="dr-copies-note" hidden>Not applicable for E-Copy and Link.</p>
@@ -319,12 +316,12 @@ function vDocument() {
     const t = radio("dr-type"), d = radio("dr-doc");
     const digital = t === "E-Copy" || t === "Link (Google Form)";
     document.getElementById("dr-link-box").hidden = t !== "Link (Google Form)";
-    ["n", "other"].forEach(v => { document.getElementById("dr-copies-" + v).disabled = digital; });
+    // E-Copy and Link: "Number of copies" stays visible but can't be chosen
+    document.getElementById("dr-copies-count").disabled = digital;
     if (digital) document.getElementById("dr-copies-na").checked = true;
     document.getElementById("dr-copies-note").hidden = !digital;
     const c = radio("dr-copies");
-    document.getElementById("dr-n-box").hidden = c !== "n";
-    document.getElementById("dr-other-box").hidden = c !== "other";
+    document.getElementById("dr-count-box").hidden = c !== "count";
     document.getElementById("dr-docother-box").hidden = d !== "Other";
     // H. Fiscal year and semester: only for the Certificate on Client Satisfaction Rating
     document.getElementById("dr-fyblock").hidden = d !== "Certificate on Client Satisfaction Rating";
@@ -343,7 +340,7 @@ function vDocument() {
     if (t === "Link (Google Form)" && !GOOGLE_FORM.test(val("dr-link"))) e.link = "Paste a Google Form link (https://docs.google.com/forms/… or https://forms.gle/…).";
     if (!c) e.copies = "Choose the number of copies.";
     else if (digital && c !== "na") e.copies = "Not applicable for E-Copy and Link.";
-    else if (c === "other") { const n = Number(val("dr-othern")); if (!Number.isInteger(n) || n < 11 || n > 500) e.copies = "Enter a number from 11 to 500."; }
+    else if (c === "count") { const n = Number(val("dr-count")); if (!val("dr-count") || !Number.isInteger(n) || n < 1 || n > 500) e.copies = "Enter the number of copies (1 to 500)."; }
     if (!d) e.doc = "Choose the document you need.";
     if (d === "Other" && !val("dr-docother")) e.docother = "Say which document you need.";
     let f = null;
@@ -353,7 +350,7 @@ function vDocument() {
     if (Object.keys(e).length) return showErrors("dr", e);
     await submitRequest("dr", {
       kind: "DR", name: val("dr-name"), email: val("dr-email"), position: val("dr-position"), office: val("dr-office"), officeOther: val("dr-office-other"),
-      docType: t, link: t === "Link (Google Form)" ? val("dr-link") : "", copies: c, copiesN: Number(val("dr-n")), copiesOther: Number(val("dr-othern")),
+      docType: t, link: t === "Link (Google Form)" ? val("dr-link") : "", copies: c, copiesCount: Number(val("dr-count")),
       specific: d, specificOther: val("dr-docother"), fiscalYear: needsFY ? val("dr-fy") : "", semester: needsFY ? val("dr-sem") : "",
       purpose: val("dr-purpose"),
     }, f, btn);

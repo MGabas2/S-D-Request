@@ -63,9 +63,13 @@ export function validate(b) {
     const c = b.copies;
     if (c === "na") row.copies = "Not applicable";
     else if (digital) e.copies = "Not applicable for E-Copy and Link.";
-    else if (c === "n" && Number.isInteger(Number(b.copiesN)) && Number(b.copiesN) >= 1 && Number(b.copiesN) <= 10) row.copies = String(Number(b.copiesN));
-    else if (c === "other" && Number.isInteger(Number(b.copiesOther)) && Number(b.copiesOther) >= 11 && Number(b.copiesOther) <= 500) row.copies = String(Number(b.copiesOther));
-    else e.copies = c ? "Enter a valid number of copies." : "Choose the number of copies.";
+    else if (c === "count" || c === "n" || c === "other") {
+      // "count" is the current form; "n" and "other" are from the old form (cached pages)
+      const n = Number(c === "count" ? b.copiesCount : c === "n" ? b.copiesN : b.copiesOther);
+      if (Number.isInteger(n) && n >= 1 && n <= 500) row.copies = String(n);
+      else e.copies = "Enter the number of copies (1 to 500).";
+    }
+    else e.copies = "Choose the number of copies.";
 
     const d = SPECIFIC.includes(b.specific) ? b.specific : "";
     if (!d) e.doc = "Choose the document you need.";
