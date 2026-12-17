@@ -41,7 +41,7 @@ document.addEventListener("change", (ev) => {
 const val = (id) => (document.getElementById(id)?.value || "").trim();
 const radio = (name) => document.querySelector(`input[name="${name}"]:checked`)?.value || "";
 // Fiscal year choices for the Certificate. Keep in sync with api/_validate.js.
-const fiscalYears = () => ["2026", "2027"];
+const fiscalYears = () => ["2026", "2027","2028","2029","2030","2031","2032","2033","2034","2035"];
 
 // ── Router ──
 function route() {
