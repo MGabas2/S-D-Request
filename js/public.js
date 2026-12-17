@@ -1,7 +1,7 @@
 // ============================================================
 //  QA Office Requests — public page (forms + track a request)
 // ============================================================
-import { esc, api, config, checkFile, uploadToSlot, stepsHtml, WHERE } from "./common.js";
+import { esc, api, config, checkFile, uploadToSlot, stepsHtml, nowHtml } from "./common.js";
 import { OFFICES, OTHER_OFFICE } from "./offices.js";
 
 const SR_CHOICES = ["Review of documents", "Request for activity/program evaluation", "Documents for signature"];
@@ -12,6 +12,26 @@ const GOOGLE_FORM = /^https:\/\/(docs\.google\.com\/forms\/|forms\.gle\/)[^\s<>"
 const EMAIL = /^[^\s@<>"'(),;:]+@[^\s@<>"'(),;:]+\.[a-z]{2,}$/i;
 
 const app = document.getElementById("app");
+const ICON = {
+  doc: `<svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="#7A5A12" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6"/><path d="M9 14l2 2 4-4"/></svg>`,
+  list: `<svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="#7A5A12" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h3"/></svg>`,
+  upload: `<svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#7A5A12" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5"/><path d="M4 16v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg>`,
+  clock: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>`,
+};
+const SIDE = `
+  <aside class="side">
+    <div class="dark-card">
+      <h2>What happens next</h2>
+      <ol>
+        <li>We email you a link. Open it to confirm the request.</li>
+        <li>You get a tracking number and a private tracking page.</li>
+        <li>The QA Office works on it, and forwards it to the Office of the President if a signature is needed.</li>
+        <li>When it's ready, claim it in person at the QA Office.</li>
+      </ol>
+    </div>
+    <div class="tip"><b>Can't find the email?</b> Check your Spam folder. The confirmation link expires in 24 hours.</div>
+  </aside>`;
+
 document.addEventListener("change", (ev) => {
   const p = ev.target?.dataset?.office;
   if (!p) return;
@@ -39,26 +59,53 @@ window.addEventListener("hashchange", route);
 
 function vHome() {
   app.innerHTML = `
-    <h2>What do you need from the QA Office?</h2>
-    <p class="lead">No account needed. You'll confirm your email, then get a tracking number to follow where your request is. Finished documents are picked up in person at the QA Office.</p>
+    <p class="eyebrow">Service &amp; document requests</p>
+    <h1>What do you need from the QA Office?</h1>
+    <p class="lead">No account needed. Submit your request online, confirm your email, and follow it with a tracking number until it's ready for pickup.</p>
+    <ol class="howto">
+      <li><span class="num">1</span><span><b>Fill out a form</b>Choose a service or document request.</span></li>
+      <li><span class="num">2</span><span><b>Confirm your email</b>We send a link to activate the request.</span></li>
+      <li><span class="num">3</span><span><b>Track and pick up</b>Claim the document at the QA Office.</span></li>
+    </ol>
     <div class="choices">
-      <a class="choice" href="#service"><b>Service request</b><span>Review of documents, activity/program evaluation, or documents for signature.</span></a>
-      <a class="choice" href="#document"><b>Document request</b><span>Certificate on Client Satisfaction Rating, activity/program evaluation results, or other documents.</span></a>
+      <a class="choice" href="#service">${ICON.doc}<b>Service request</b>
+        <ul>${SR_CHOICES.map(c => `<li>${esc(c)}</li>`).join("")}</ul>
+        <span class="more">Start a service request →</span></a>
+      <a class="choice" href="#document">${ICON.list}<b>Document request</b>
+        <ul><li>Certificate on Client Satisfaction Rating</li><li>Activity/program evaluation results</li><li>Other documents</li></ul>
+        <span class="more">Start a document request →</span></a>
     </div>
-    <p style="margin-top:22px"><a href="#track">Already submitted? Track a request →</a></p>`;
+    <section class="trackbox" aria-labelledby="home-trk-h">
+      <div><h2 id="home-trk-h">Already submitted?</h2><p>Enter your tracking number to see where your request is.</p></div>
+      <form id="home-trk" novalidate>
+        <label class="sr-only" for="home-trk-no">Tracking number</label>
+        <input type="text" id="home-trk-no" maxlength="20" placeholder="e.g. SR-2026-K7P4QX" autocomplete="off">
+        <button type="submit" class="gold">Track</button>
+        <div class="err" id="home-trk-e"></div>
+      </form>
+    </section>`;
+  document.getElementById("home-trk").addEventListener("submit", (ev) => {
+    ev.preventDefault();
+    const no = val("home-trk-no").toUpperCase().replace(/\s+/g, "");
+    if (!/^(SR|DR)-\d{4}-[A-Z0-9]{6}$/.test(no)) { document.getElementById("home-trk-e").textContent = "Enter a tracking number like SR-2026-K7P4QX."; return; }
+    location.hash = "#track-" + no;
+  });
 }
 
 // ── Track a request (status and dates only) ──
 function vTrack() {
+  const pre = location.hash.startsWith("#track-") ? decodeURIComponent(location.hash.slice(7)) : "";
   app.innerHTML = `
-    <form id="trk" style="max-width:760px">
-      <h2>Track a request</h2>
-      <label class="l" for="trk-no" style="font-weight:400">Tracking number</label>
-      <div style="display:flex;flex-wrap:wrap;gap:10px"><input type="text" id="trk-no" maxlength="20" placeholder="e.g. SR-2026-K7P4QX" autocomplete="off" style="flex:1 1 220px;width:auto;text-transform:uppercase"><button type="submit" class="dark" id="trk-go">Track</button></div>
+    <h1>Track a request</h1>
+    <p class="lead">Enter the tracking number from your confirmation email.</p>
+    <form id="trk" class="panel trackform" style="margin-top:24px" novalidate>
+      <label class="l" for="trk-no">Tracking number</label>
+      <div class="row"><input type="text" id="trk-no" maxlength="20" placeholder="e.g. SR-2026-K7P4QX" autocomplete="off" value="${esc(pre)}"><button type="submit" class="go" id="trk-go">Track</button></div>
       <div class="err" id="trk-e"></div>
     </form>
     <div id="trk-out"></div>`;
-  document.getElementById("trk").addEventListener("submit", async (ev) => {
+  const form = document.getElementById("trk");
+  form.addEventListener("submit", async (ev) => {
     ev.preventDefault();
     const err = document.getElementById("trk-e"), out = document.getElementById("trk-out"), btn = document.getElementById("trk-go");
     err.textContent = ""; out.innerHTML = "";
@@ -69,31 +116,38 @@ function vTrack() {
     btn.disabled = false;
     if (!r.ok) { err.textContent = r.data.error || "Not found."; return; }
     const d = r.data;
-    out.innerHTML = `<div class="panel" style="margin-top:14px">
-      <p class="muted" style="margin:0">Tracking number</p><div class="track">${esc(d.tracking_no)}</div>
-      <p style="margin:6px 0 0">${d.kind === "SR" ? "Service request" : "Document request"}</p>
-      <p class="notice" style="margin:14px 0"><b>Where it is now:</b> ${esc(WHERE[d.status] || d.status)}</p>
+    out.innerHTML = `<div class="panel trackform" style="margin-top:16px">
+      <p class="muted" style="margin:0;font-size:14px">Tracking number</p><div class="track">${esc(d.tracking_no)}</div>
+      <p style="margin:4px 0 0;color:#4a4843">${d.kind === "SR" ? "Service request" : "Document request"}</p>
+      ${nowHtml(d)}
       ${stepsHtml(d)}
-      ${d.status === "released" ? `<p style="margin:14px 0 0"><b>Bring your tracking number when you pick it up at the QA Office.</b></p>` : ""}
+      ${d.status === "released" ? `<p class="notice" style="margin:16px 0 0"><b>Bring your tracking number when you pick it up at the QA Office.</b></p>` : ""}
     </div>`;
   });
+  if (pre) form.requestSubmit();
 }
 
 // ── Shared requester fields ──
 const who = (p) => `
+  <fieldset class="sec"><legend>1 · Your details</legend>
   <div class="row2">
     <div><label class="l" for="${p}-name">Name of requestor</label><input type="text" id="${p}-name" maxlength="120" autocomplete="name"><div class="err" id="${p}-name-e"></div></div>
     <div><label class="l" for="${p}-email">Email address</label><input type="email" id="${p}-email" maxlength="160" autocomplete="email" aria-describedby="${p}-email-h"><p class="hint hint-below" id="${p}-email-h">Your confirmation link and updates go here.</p><div class="err" id="${p}-email-e"></div></div>
   </div>
-  <div><span style="display:block;font-weight:600;margin:14px 0 6px">Date and time</span><div class="ro" id="${p}-when"></div><p class="hint" style="margin-top:4px">Recorded automatically by the server when you submit.</p></div>
   <div class="row2">
     <div><label class="l" for="${p}-position">Position/Designation</label><input type="text" id="${p}-position" maxlength="120"><div class="err" id="${p}-position-e"></div></div>
     <div><label class="l" for="${p}-office">Office/Unit</label>
       <select id="${p}-office" data-office="${p}"><option value="">Select your office or unit</option>${OFFICES.map(o => `<option>${esc(o)}</option>`).join("")}<option value="${OTHER_OFFICE}">Other (not in the list)</option></select>
       <div id="${p}-office-other-wrap" hidden style="margin-top:8px"><label class="l" for="${p}-office-other">Type your office or unit</label><input type="text" id="${p}-office-other" maxlength="120"></div>
       <div class="err" id="${p}-office-e"></div></div>
-  </div>`;
-const captchaBox = (p) => `<fieldset style="margin-top:18px"><legend>Security check</legend><div class="ts-box" id="${p}-ts"></div><div class="err" id="${p}-captcha-e"></div></fieldset>`;
+  </div>
+  <p class="auto-note">${ICON.clock}<span>Date and time: <span id="${p}-when"></span>. The server records the exact time when you submit.</span></p>
+  </fieldset>`;
+const captchaBox = (p, n) => `<fieldset class="sec"><legend>${n} · Security check</legend><div class="ts-box" id="${p}-ts"></div><div class="err" id="${p}-captcha-e"></div></fieldset>`;
+const dropBox = (p, title, hint, accept) => `
+  <div class="drop">${ICON.upload}<label for="${p}-file"><b>${title}</b></label><span id="${p}-file-h">${hint}</span>
+    <input type="file" id="${p}-file" accept="${accept}" aria-describedby="${p}-file-h"></div>
+  <div class="err" id="${p}-file-e"></div>`;
 
 let clock, tsWidget = null, tsToken = "";
 function startClock(p) {
@@ -165,9 +219,10 @@ async function submitRequest(p, payload, file, btn) {
       if (!f.ok) { resetCaptcha(); showErrors(p, f.data.errors || { form: f.data.error || "Something went wrong." }); return; }
     }
     clearInterval(clock);
+    window.scrollTo(0, 0);
     app.innerHTML = `
-      <div class="panel">
-        <h2>Check your email</h2>
+      <div class="panel" style="max-width:640px;border-top:4px solid var(--gold)">
+        <h1 style="font-size:32px;margin-bottom:12px">Check your email</h1>
         <p>We sent a confirmation link to <b>${esc(payload.email)}</b>. Your request reaches the QA Office only after you click it.</p>
         <p class="muted">The link expires in 24 hours. Check your spam folder if you don't see it.</p>
         <div class="actions"><a class="btn" href="#home">Back to forms</a></div>
@@ -178,19 +233,26 @@ async function submitRequest(p, payload, file, btn) {
 // ── Service request ──
 function vService() {
   app.innerHTML = `
-    <h2>Service request</h2>
-    <p class="lead">All fields are required.</p>
+    <a class="back" href="#home">← All request forms</a>
+    <h1>Service request</h1>
+    <p class="lead">All fields are required. It takes about 3 minutes.</p>
+    <div class="formlayout">
     <form id="sr" novalidate>
-      <fieldset><legend>A. Type of service</legend>
-        ${SR_CHOICES.map((c, i) => `<label class="opt"><input type="radio" name="sr-choice" value="${esc(c)}" id="sr-choice-${i}"> ${esc(c)}</label>`).join("")}
-        <div class="err" id="sr-choice-e"></div></fieldset>
       ${who("sr")}
-      <div style="margin-top:14px"><label class="l" for="sr-purpose">Purpose of request</label><textarea id="sr-purpose" maxlength="1000"></textarea><div class="err" id="sr-purpose-e"></div></div>
-      <div style="margin-top:14px"><label class="l" for="sr-file">Document/File</label><p class="hint">Editable Word document (.docx), up to 10 MB.</p><input type="file" id="sr-file" accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document"><div class="err" id="sr-file-e"></div></div>
-      ${captchaBox("sr")}
+      <fieldset class="sec"><legend>2 · Type of service</legend>
+        <div class="optgrid">${SR_CHOICES.map((c, i) => `<label class="opt"><input type="radio" name="sr-choice" value="${esc(c)}" id="sr-choice-${i}"><span>${esc(c)}${c === "Documents for signature" ? "<small>May be forwarded to the Office of the President.</small>" : ""}</span></label>`).join("")}</div>
+        <div class="err" id="sr-choice-e"></div>
+        <label class="l" for="sr-purpose" style="margin-top:20px">Purpose of request</label><textarea id="sr-purpose" maxlength="1000"></textarea><div class="err" id="sr-purpose-e"></div>
+      </fieldset>
+      <fieldset class="sec"><legend>3 · Document</legend>
+        ${dropBox("sr", "Choose your Word document", "Editable Word document (.docx) only, up to 10 MB", ".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document")}
+      </fieldset>
+      ${captchaBox("sr", 4)}
       <div class="err" id="sr-form-e"></div>
       <div class="actions"><button type="submit" class="go" id="sr-submit">Submit request</button><a class="btn" href="#home">Cancel</a></div>
-    </form>`;
+    </form>
+    ${SIDE}
+    </div>`;
   startClock("sr"); mountCaptcha("sr");
   document.getElementById("sr").addEventListener("submit", async (ev) => {
     ev.preventDefault();
@@ -211,39 +273,46 @@ function vService() {
 // ── Document request ──
 function vDocument() {
   app.innerHTML = `
-    <h2>Document request</h2>
-    <p class="lead">Parts of the form open based on your answers.</p>
+    <a class="back" href="#home">← All request forms</a>
+    <h1>Document request</h1>
+    <p class="lead">More questions appear based on your answers.</p>
+    <div class="formlayout">
     <form id="dr" novalidate>
       ${who("dr")}
-      <fieldset style="margin-top:16px"><legend>E. Type of document</legend>
-        ${DOC_TYPES.map((c, i) => `<label class="opt"><input type="radio" name="dr-type" value="${esc(c)}" id="dr-type-${i}"> ${esc(c)}</label>`).join("")}
+      <fieldset class="sec"><legend>2 · Format and copies</legend>
+        <span class="sub" style="margin-top:0" id="dr-type-l">Type of document</span>
+        <div class="optgrid" role="radiogroup" aria-labelledby="dr-type-l">${DOC_TYPES.map((c, i) => `<label class="opt"><input type="radio" name="dr-type" value="${esc(c)}" id="dr-type-${i}"><span>${esc(c)}</span></label>`).join("")}</div>
         <div class="err" id="dr-type-e"></div>
-        <div id="dr-link-box" hidden style="margin-top:6px"><label class="l" for="dr-link">Google Form link</label><p class="hint">Must start with https://docs.google.com/forms/ or https://forms.gle/</p><input type="url" id="dr-link" maxlength="500" placeholder="https://forms.gle/…"><div class="err" id="dr-link-e"></div></div>
-      </fieldset>
-      <fieldset><legend>F. Number of copies</legend>
+        <div id="dr-link-box" hidden class="reveal"><label class="l" for="dr-link">Google Form link</label><p class="hint">Must start with https://docs.google.com/forms/ or https://forms.gle/</p><input type="url" id="dr-link" maxlength="500" placeholder="https://forms.gle/…"><div class="err" id="dr-link-e"></div></div>
+        <span class="sub" id="dr-copies-l">Number of copies</span>
+        <div role="radiogroup" aria-labelledby="dr-copies-l">
         <label class="opt"><input type="radio" name="dr-copies" value="na" id="dr-copies-na"> Not applicable</label>
         <label class="opt"><input type="radio" name="dr-copies" value="n" id="dr-copies-n"> 1 to 10</label>
-        <div id="dr-n-box" hidden style="margin:0 0 6px 30px;max-width:200px"><label class="l" for="dr-n">How many?</label><select id="dr-n">${Array.from({ length: 10 }, (_, i) => `<option>${i + 1}</option>`).join("")}</select></div>
+        <div id="dr-n-box" hidden class="indent"><label class="l" for="dr-n">How many?</label><select id="dr-n">${Array.from({ length: 10 }, (_, i) => `<option>${i + 1}</option>`).join("")}</select></div>
         <label class="opt"><input type="radio" name="dr-copies" value="other" id="dr-copies-other"> Others</label>
-        <div id="dr-other-box" hidden style="margin:0 0 6px 30px;max-width:200px"><label class="l" for="dr-othern">Number of copies</label><input type="number" id="dr-othern" min="11" max="500" inputmode="numeric"></div>
+        <div id="dr-other-box" hidden class="indent"><label class="l" for="dr-othern">Number of copies</label><input type="number" id="dr-othern" min="11" max="500" inputmode="numeric"></div>
+        </div>
         <div class="err" id="dr-copies-e"></div>
         <p class="hint" id="dr-copies-note" hidden>Not applicable for E-Copy and Link.</p>
       </fieldset>
-      <fieldset><legend>G. Specific document requested</legend>
-        ${SPECIFIC.map((c, i) => `<label class="opt"><input type="radio" name="dr-doc" value="${esc(c)}" id="dr-doc-${i}"> ${esc(c)}</label>`).join("")}
-        <div id="dr-docother-box" hidden style="margin:0 0 6px 30px"><label class="l" for="dr-docother">Which document?</label><input type="text" id="dr-docother" maxlength="200"><div class="err" id="dr-docother-e"></div></div>
+      <fieldset class="sec"><legend>3 · Document requested</legend>
+        <div class="optgrid">${SPECIFIC.map((c, i) => `<label class="opt"><input type="radio" name="dr-doc" value="${esc(c)}" id="dr-doc-${i}"><span>${esc(c)}</span></label>`).join("")}</div>
         <div class="err" id="dr-doc-e"></div>
+        <div id="dr-docother-box" hidden class="reveal"><label class="l" for="dr-docother">Which document?</label><input type="text" id="dr-docother" maxlength="200"><div class="err" id="dr-docother-e"></div></div>
+        <div id="dr-fyblock" hidden class="reveal"><span class="sub" style="margin-top:0">Coverage (fiscal year and semester)</span>
+          <div class="row2"><div><label class="l" for="dr-fy" style="font-weight:400">Fiscal year</label><select id="dr-fy"><option value="">Select…</option>${fiscalYears().map(y => `<option>${y}</option>`).join("")}</select></div>
+          <div><label class="l" for="dr-sem" style="font-weight:400">Semester</label><select id="dr-sem"><option value="">Select…</option>${SEMS.map(s => `<option>${s}</option>`).join("")}</select></div></div>
+          <div class="err" id="dr-fy-e"></div></div>
+        <div id="dr-upload" hidden style="margin-top:12px"><span class="sub" style="margin-top:0">Upload file requirement</span>
+          ${dropBox("dr", "Choose your Approved Activity Proposal", ".pdf or .docx, up to 10 MB", ".pdf,.docx")}</div>
+        <label class="l" for="dr-purpose" style="margin-top:20px">Purpose of request</label><textarea id="dr-purpose" maxlength="1000"></textarea><div class="err" id="dr-purpose-e"></div>
       </fieldset>
-      <div id="dr-fyblock" hidden style="margin-bottom:18px"><span style="display:block;font-weight:600;margin-bottom:6px">H. Fiscal year and semester (coverage)</span>
-        <div class="row2"><div><label class="l" for="dr-fy" style="font-weight:400">Fiscal year</label><select id="dr-fy"><option value="">Select…</option>${fiscalYears().map(y => `<option>${y}</option>`).join("")}</select></div>
-        <div><label class="l" for="dr-sem" style="font-weight:400">Semester</label><select id="dr-sem"><option value="">Select…</option>${SEMS.map(s => `<option>${s}</option>`).join("")}</select></div></div>
-        <div class="err" id="dr-fy-e"></div></div>
-      <div id="dr-upload" hidden style="margin-bottom:18px"><label class="l" for="dr-file">I. Upload file requirement</label><p class="hint">Approved Activity Proposal (.pdf or .docx), up to 10 MB.</p><input type="file" id="dr-file" accept=".pdf,.docx"><div class="err" id="dr-file-e"></div></div>
-      <div><label class="l" for="dr-purpose">J. Purpose of request</label><textarea id="dr-purpose" maxlength="1000"></textarea><div class="err" id="dr-purpose-e"></div></div>
-      ${captchaBox("dr")}
+      ${captchaBox("dr", 4)}
       <div class="err" id="dr-form-e"></div>
       <div class="actions"><button type="submit" class="go" id="dr-submit">Submit request</button><a class="btn" href="#home">Cancel</a></div>
-    </form>`;
+    </form>
+    ${SIDE}
+    </div>`;
   startClock("dr"); mountCaptcha("dr");
   const form = document.getElementById("dr");
   const sync = () => {

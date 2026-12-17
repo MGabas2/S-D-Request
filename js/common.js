@@ -93,21 +93,27 @@ export function drawQR(el, text, size) {
 }
 
 // Tracker steps (used by the public lookup and the private link).
+const CHECK = `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>`;
 export function stepsHtml(d) {
   const path = ["received", "in_progress"];
   if (d.needs_president || d.steps.some(s => s.status === "for_president")) path.push("for_president", "signed");
   if (d.status === "returned") path.push("returned"); else path.push("released", "claimed");
   const last = (st) => [...d.steps].reverse().find(s => s.status === st);
-  return `<ul class="hist">${path.map(st => {
+  const closed = d.status === "claimed" || d.status === "returned";
+  return `<ol class="timeline">${path.map(st => {
     const s = last(st);
-    return `<li style="${s ? "" : "opacity:.45"}"><b>${esc(WHERE[st])}</b><small>${s ? fmt(s.at) + (s.by ? " · " + esc(s.by) : "") : "Not yet"}</small></li>`;
-  }).join("")}</ul>`;
+    const cls = !s ? "todo" : st === "returned" ? "bad-step" : (st === d.status && !closed) ? "now-step" : "done";
+    const label = cls === "now-step" ? "Current step: " : cls === "todo" ? "Not yet: " : "";
+    return `<li class="${cls}"><span class="dot">${cls === "done" ? CHECK : ""}</span><span class="sr-only">${label}</span><b>${esc(WHERE[st])}</b><small>${s ? fmt(s.at) + (s.by ? " · " + esc(s.by) : "") : "Not yet"}</small></li>`;
+  }).join("")}</ol>`;
 }
+// The "Where it is now" box.
+export const nowHtml = (d) => `<div class="now"><span>Where it is now</span><b>${esc(WHERE[d.status] || d.status)}</b></div>`;
 
 let flashT;
 export function flash(msg, host = document.querySelector("main .wrap") || document.body) {
   let el = document.getElementById("flash");
-  if (!el) { el = document.createElement("div"); el.id = "flash"; el.setAttribute("role", "status"); el.style.cssText = "position:sticky;bottom:12px;margin-top:18px;background:var(--ink);color:var(--bg);padding:12px 16px;max-width:560px;z-index:5"; }
+  if (!el) { el = document.createElement("div"); el.id = "flash"; el.setAttribute("role", "status"); el.style.cssText = "position:sticky;bottom:12px;margin-top:18px;background:var(--ink);color:var(--gold-lt);padding:12px 16px;max-width:560px;z-index:5;border-radius:8px"; }
   host.appendChild(el); el.textContent = msg; clearTimeout(flashT); flashT = setTimeout(() => el.remove(), 5000);
 }
 

@@ -33,16 +33,17 @@ window.addEventListener("hashchange", route);
 function list() {
   const shown = rows.filter(r => groupOf(r) === group);
   app.innerHTML = `
-    <div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px;align-items:flex-end">
-      <h2 style="margin:0">For the President's signature</h2><button type="button" id="refresh">Refresh</button>
+    <div class="pagehead">
+      <div><h1>For the President's signature</h1><p>Requests the QA Office has initialed and forwarded.</p></div>
+      <button type="button" id="refresh">Refresh</button>
     </div>
-    <div class="chips">${Object.entries(GROUPS).map(([k, l]) => `<button type="button" class="chip" data-g="${k}" aria-pressed="${group === k}">${l} ${rows.filter(r => groupOf(r) === k).length}</button>`).join("")}</div>
-    ${shown.length ? `<div class="scroll"><table class="stack"><thead><tr><th>Tracking no.</th><th>Forwarded</th><th>Requestor</th><th>Request</th><th>Status</th></tr></thead><tbody>
-      ${shown.map(r => `<tr data-id="${esc(r.id)}" tabindex="0"><td><b>${esc(r.tracking_no)}</b></td><td>${fmt(forward(r)?.at)}<br><span class="muted">${esc(forward(r)?.actor_name || "")}</span></td>
-        <td>${esc(r.name)}<br><span class="muted">${esc(r.office)}</span></td><td>${esc(r.kind === "SR" ? r.choice : r.specific)}</td>
-        <td><span class="tag ${esc(r.status)}">${esc(STATUS[r.status])}</span></td></tr>`).join("")}
+    <div class="chips" role="group" aria-label="Filter" style="margin-top:24px">${Object.entries(GROUPS).map(([k, l]) => `<button type="button" class="chip" data-g="${k}" aria-pressed="${group === k}">${l} ${rows.filter(r => groupOf(r) === k).length}</button>`).join("")}</div>
+    ${shown.length ? `<div class="tablecard" style="margin-top:16px"><table class="stack"><thead><tr><th>Tracking no.</th><th>Forwarded</th><th>Requestor</th><th>Request</th><th>Status</th></tr></thead><tbody>
+      ${shown.map(r => `<tr data-id="${esc(r.id)}" tabindex="0"><td data-l="Tracking no."><b>${esc(r.tracking_no)}</b></td><td data-l="Forwarded">${fmt(forward(r)?.at)}<br><span class="muted" style="font-size:13px">${esc(forward(r)?.actor_name || "")}</span></td>
+        <td data-l="Requestor">${esc(r.name)}<br><span class="muted" style="font-size:13px">${esc(r.office)}</span></td><td data-l="Request">${esc(r.kind === "SR" ? r.choice : r.specific)}</td>
+        <td data-l="Status"><span class="tag ${esc(r.status)}">${esc(STATUS[r.status])}</span></td></tr>`).join("")}
       </tbody></table></div>`
-      : `<div class="empty">${group === "for_president" ? "Nothing waiting for signature. Requests appear here when the QA Office initials and forwards them." : "Nothing here."}</div>`}`;
+      : `<div class="empty" style="margin-top:16px">${group === "for_president" ? "Nothing waiting for signature. Requests appear here when the QA Office initials and forwards them." : "Nothing here."}</div>`}`;
   app.querySelectorAll(".chip").forEach(b => b.onclick = () => { group = b.dataset.g; list(); });
   document.getElementById("refresh").onclick = async () => { if (await load()) list(); };
   app.querySelectorAll("tbody tr").forEach(tr => { const go = () => location.hash = "#r-" + tr.dataset.id; tr.onclick = go; tr.onkeydown = (e) => { if (e.key === "Enter") go(); }; });
@@ -55,9 +56,9 @@ async function detail(id) {
   const field = (k, v) => v ? `<dt>${k}</dt><dd>${esc(v)}</dd>` : "";
   const fwd = forward(r);
   app.innerHTML = `
-    <p><a href="#">← Back to list</a></p>
-    <div style="display:flex;flex-wrap:wrap;gap:12px;align-items:center"><h2 style="margin:0">${esc(r.tracking_no)}</h2><span class="tag ${esc(r.status)}">${esc(STATUS[r.status])}</span></div>
-    <p class="muted">${fwd ? `${esc(fwd.note || "Forwarded")} · ${esc(fwd.actor_name)} · ${fmt(fwd.at)}` : ""}</p>
+    <a class="back" href="#">← Back to list</a>
+    <div class="detailhead"><h1>${esc(r.tracking_no)}</h1><span class="tag ${esc(r.status)}">${esc(STATUS[r.status])}</span></div>
+    <p class="muted" style="margin:6px 0 0">${fwd ? `${esc(fwd.note || "Forwarded")} · ${esc(fwd.actor_name)} · ${fmt(fwd.at)}` : ""}</p>
     <div class="grid2">
       <div class="panel"><h3 style="margin-top:0">Request</h3><dl>
         ${field("Requestor", r.name)}${field("Position/Designation", r.position)}${field("Office/Unit", r.office)}

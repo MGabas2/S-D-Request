@@ -1,4 +1,4 @@
-import { api, esc, WHERE, stepsHtml, drawQR } from "./common.js";
+import { api, esc, stepsHtml, nowHtml, drawQR } from "./common.js";
 const app = document.getElementById("app");
 const token = new URLSearchParams(location.hash.slice(1)).get("t") || "";
 (async () => {
@@ -9,20 +9,21 @@ const token = new URLSearchParams(location.hash.slice(1)).get("t") || "";
   const notes = d.steps.filter(s => s.note);
   const last = notes[notes.length - 1];
   app.innerHTML = `
-    <div class="grid2">
+    <h1>Your request</h1>
+    <div class="grid2" style="margin-top:20px">
       <div class="panel">
-        <p class="muted" style="margin:0">Tracking number</p>
+        <p class="muted" style="margin:0;font-size:14px">Tracking number</p>
         <div class="track">${esc(d.tracking_no)}</div>
-        <p style="margin:6px 0 0">${d.kind === "SR" ? "Service request" : "Document request"}: ${esc(d.request || "")}</p>
-        <p class="notice" style="margin:14px 0"><b>Where it is now:</b> ${esc(WHERE[d.status] || d.status)}</p>
+        <p style="margin:4px 0 0;color:#4a4843">${d.kind === "SR" ? "Service request" : "Document request"}${d.request ? " · " + esc(d.request) : ""}</p>
+        ${nowHtml(d)}
         ${stepsHtml(d)}
-        ${last ? `<div class="notice" style="margin-top:14px"><b>Note from ${esc(last.by || "the QA Office")}</b><br>${esc(last.note)}</div>` : ""}
-        ${d.status === "released" ? `<p style="margin:14px 0 0"><b>Bring your tracking number when you pick it up at the QA Office.</b></p>` : ""}
+        ${last ? `<div class="notice" style="margin:16px 0 0"><b>Note from ${esc(last.by || "the QA Office")}</b><br>${esc(last.note)}</div>` : ""}
+        ${d.status === "released" ? `<p class="notice" style="margin:16px 0 0"><b>Bring your tracking number when you pick it up at the QA Office.</b></p>` : ""}
       </div>
       <div class="panel" style="text-align:center">
-        <p style="margin-top:0;font-weight:600">Your tracking QR</p>
+        <h2 style="font-size:20px">Your tracking QR</h2>
         <div class="qr" id="qr"></div>
-        <p class="muted" style="font-size:13px">Scan to open this page again. Keep it private. The document itself is picked up at the QA Office.</p>
+        <p class="muted" style="font-size:14px;margin-bottom:0">Bookmark this page or screenshot the QR code to check back anytime. Keep it private. The document itself is picked up at the QA Office.</p>
       </div>
     </div>`;
   drawQR(document.getElementById("qr"), location.origin + "/track.html#t=" + encodeURIComponent(token), 180);

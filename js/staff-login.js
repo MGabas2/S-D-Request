@@ -17,18 +17,18 @@ const LABEL = { qa: "QA Office", oop: "Office of the President" };
 
   const noaccess = new URLSearchParams(location.search).get("e") === "noaccess";
   app.innerHTML = `
-    ${open.length ? `<div class="notice" style="max-width:420px;margin-bottom:18px">
+    ${open.length ? `<div class="notice" style="max-width:440px;margin-bottom:18px">
       <strong>Already signed in on this browser</strong>
       ${open.map(o => `<p style="margin:6px 0 0">${LABEL[o.role]}: ${esc(o.email)} — <a href="${PAGE[o.role]}">open</a></p>`).join("")}
     </div>` : ""}
-    <form id="login" style="max-width:420px" novalidate>
-      <h2>Sign in</h2>
+    <form id="login" class="panel" style="max-width:440px;border-top:4px solid var(--gold)" novalidate>
+      <h1 style="font-size:32px">Sign in</h1>
       <p class="muted">For QA Office and Office of the President staff only.</p>
       ${noaccess ? `<div class="notice bad">This account has no access. Ask the QA Office administrator.</div>` : ""}
       <label class="l" for="email">Email</label><input type="email" id="email" autocomplete="username" maxlength="160">
       <label class="l" for="pw" style="margin-top:12px">Password</label><input type="password" id="pw" autocomplete="current-password" maxlength="200">
       <div class="err" id="login-e"></div>
-      <div class="actions"><button class="dark" type="submit" id="go">Sign in</button></div>
+      <div class="actions" style="margin-top:18px"><button class="go" type="submit" id="go">Sign in</button></div>
       <p class="hint" style="margin-top:14px">Forgot your password? Ask the QA Office administrator to reset it.</p>
     </form>`;
 

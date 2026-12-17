@@ -7,7 +7,7 @@ import { requireStaff } from "./staff.js";
 const app = document.getElementById("app");
 const CHIPS = ["", "received", "in_progress", "for_president", "signed", "released", "claimed", "returned"];
 const COLS = "id, kind, tracking_no, status, needs_president, email, name, position, office, purpose, choice, doc_type, link, copies, specific, fiscal_year, semester, file_name, file_size, record_name, record_size, claimed_by, confirmed_at, request_history(status, at, actor_name, actor_role, note)";
-let S, rows = [], filter = { status: "", q: "", kind: "" }, timer;
+let S, rows = [], filter = { status: "", q: "", kind: "" }, timer, loadedAt = null;
 
 const hist = (r) => [...(r.request_history || [])].sort((a, b) => new Date(a.at) - new Date(b.at));
 const lastAt = (r) => hist(r).at(-1)?.at;
@@ -19,6 +19,7 @@ async function load() {
   const { data, error } = await S.sb.from("requests").select(COLS).order("confirmed_at", { ascending: false }).limit(2000);
   if (error) { flash("Couldn't load requests. Refresh the page."); return false; }
   rows = data || [];
+  loadedAt = new Date();
   return true;
 }
 
@@ -38,23 +39,33 @@ function list(keepFocus) {
   const shown = filter.status ? pool.filter(r => r.status === filter.status) : pool;
   const count = (s) => s ? pool.filter(r => r.status === s).length : pool.length;
   const focusPos = keepFocus && document.activeElement?.id === "q" ? document.activeElement.selectionStart : null;
+  const updated = loadedAt ? loadedAt.toLocaleTimeString("en-PH", { hour: "numeric", minute: "2-digit", timeZone: "Asia/Manila" }) : "";
+  const all = (st) => rows.filter(r => r.status === st).length;
   app.innerHTML = `
-    <div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px;align-items:flex-end">
-      <h2 style="margin:0">Request tracker</h2>
-      <div class="actions" style="margin:0"><button type="button" id="refresh">Refresh</button><button type="button" id="xlsx" ${shown.length ? "" : "disabled"}>Export to Excel</button><a class="btn" href="/poster.html" target="_blank" rel="noopener">QR poster</a></div>
+    <div class="pagehead">
+      <div><h1>Requests</h1><p>Updated ${esc(updated)} · refreshes every minute</p></div>
+      <div class="actions" style="margin:0"><button type="button" id="refresh">Refresh</button><button type="button" id="xlsx" ${shown.length ? "" : "disabled"}>Export to Excel</button><a class="btn dark" href="/poster.html" target="_blank" rel="noopener">QR poster</a></div>
     </div>
-    <div class="chips">${CHIPS.map(s => `<button type="button" class="chip" data-s="${s}" aria-pressed="${filter.status === s}">${s ? STATUS[s] : "All"} ${count(s)}</button>`).join("")}</div>
+    <div class="stats">
+      <div class="stat"><span>New, received</span><b>${all("received")}</b></div>
+      <div class="stat"><span>In progress</span><b>${all("in_progress")}</b></div>
+      <div class="stat"><span>With the President</span><b>${all("for_president") + all("signed")}</b></div>
+      <div class="stat"><span>Ready for pickup</span><b>${all("released")}</b></div>
+      <div class="stat all"><span>All requests</span><b>${rows.length}</b></div>
+    </div>
     <div class="filters">
       <input type="search" id="q" placeholder="Search tracking no., name, office, email" value="${esc(filter.q)}" aria-label="Search requests">
       <select id="kind" aria-label="Request type"><option value="">All types</option><option value="SR" ${filter.kind === "SR" ? "selected" : ""}>Service requests</option><option value="DR" ${filter.kind === "DR" ? "selected" : ""}>Document requests</option></select>
     </div>
-    ${shown.length ? `<div class="scroll" style="margin-top:14px"><table class="stack"><thead><tr><th>Tracking no.</th><th>Received</th><th>Requestor</th><th>Request</th><th>Status</th><th>Last update</th><th>Days</th></tr></thead><tbody>
-      ${shown.map(r => `<tr data-id="${esc(r.id)}" tabindex="0"><td><b>${esc(r.tracking_no)}</b></td><td>${fmt(r.confirmed_at)}</td>
-        <td>${esc(r.name)}<br><span class="muted">${esc(r.office)}</span></td><td>${esc(what(r))}</td>
-        <td><span class="tag ${esc(r.status)}">${esc(STATUS[r.status] || r.status)}</span></td><td>${fmt(lastAt(r))}</td>
-        <td>${daysSince(r.confirmed_at, readyAt(r))}</td></tr>`).join("")}
-      </tbody></table></div>`
-      : `<div class="empty" style="margin-top:14px">${rows.length ? "No requests match these filters." : "No requests yet. They appear here once the requester confirms their email."}</div>`}`;
+    <div class="chips" role="group" aria-label="Filter by status">${CHIPS.map(s => `<button type="button" class="chip" data-s="${s}" aria-pressed="${filter.status === s}">${s ? STATUS[s] : "All"} ${count(s)}</button>`).join("")}</div>
+    ${shown.length ? `<div class="tablecard" style="margin-top:16px"><table class="stack"><thead><tr><th>Tracking no.</th><th>Received</th><th>Requestor</th><th>Request</th><th>Status</th><th>Last update</th><th>Days</th></tr></thead><tbody>
+      ${shown.map(r => `<tr data-id="${esc(r.id)}" tabindex="0"><td data-l="Tracking no."><b>${esc(r.tracking_no)}</b></td><td data-l="Received">${fmt(r.confirmed_at)}</td>
+        <td data-l="Requestor">${esc(r.name)}<br><span class="muted" style="font-size:13px">${esc(r.office)}</span></td><td data-l="Request">${esc(what(r))}</td>
+        <td data-l="Status"><span class="tag ${esc(r.status)}">${esc(STATUS[r.status] || r.status)}</span></td><td data-l="Last update">${fmt(lastAt(r))}</td>
+        <td data-l="Days">${daysSince(r.confirmed_at, readyAt(r))}</td></tr>`).join("")}
+      </tbody></table></div>
+      <p class="hint" style="margin-top:12px">Click a request to open it, update its status, or forward it to the Office of the President.</p>`
+      : `<div class="empty" style="margin-top:16px">${rows.length ? "No requests match these filters." : "No requests yet. They appear here once the requester confirms their email."}</div>`}`;
   app.querySelectorAll(".chip").forEach(b => b.onclick = () => { filter.status = b.dataset.s; list(); });
   const qi = document.getElementById("q");
   qi.oninput = () => { filter.q = qi.value; const pos = qi.selectionStart; list(); const n = document.getElementById("q"); n.focus(); n.setSelectionRange(pos, pos); };
@@ -85,16 +96,16 @@ function exportXlsx(list) {
 async function detail(id) {
   let r = rows.find(x => x.id === id);
   if (!r) { await load(); r = rows.find(x => x.id === id); }
-  if (!r) { app.innerHTML = `<div class="notice bad">Request not found.</div><a class="btn" href="#">Back to tracker</a>`; return; }
+  if (!r) { app.innerHTML = `<div class="notice bad">Request not found.</div><a class="btn" href="#">Back to requests</a>`; return; }
   const field = (k, v) => v ? `<dt>${k}</dt><dd>${esc(v)}</dd>` : "";
   const extra = r.kind === "SR" ? field("Type of service", r.choice)
     : field("Type of document", r.doc_type) +
       (r.link ? `<dt>Google Form link</dt><dd><a href="${esc(r.link)}" target="_blank" rel="noopener noreferrer">Open link</a> <span class="muted">${esc(r.link)}</span></dd>` : "") +
       field("Number of copies", r.copies) + field("Document requested", r.specific) + field("Coverage", r.fiscal_year ? `FY ${r.fiscal_year}, ${r.semester}` : "");
   app.innerHTML = `
-    <p><a href="#">← Back to tracker</a></p>
-    <div style="display:flex;flex-wrap:wrap;gap:12px;align-items:center"><h2 style="margin:0">${esc(r.tracking_no)}</h2><span class="tag ${esc(r.status)}">${esc(STATUS[r.status])}</span></div>
-    <p class="muted">${r.kind === "SR" ? "Service request" : "Document request"} · received ${fmt(r.confirmed_at)} · ${daysSince(r.confirmed_at)} day(s) ago</p>
+    <a class="back" href="#">← Back to requests</a>
+    <div class="detailhead"><h1>${esc(r.tracking_no)}</h1><span class="tag ${esc(r.status)}">${esc(STATUS[r.status])}</span></div>
+    <p class="muted" style="margin:6px 0 0">${r.kind === "SR" ? "Service request" : "Document request"} · received ${fmt(r.confirmed_at)} · ${daysSince(r.confirmed_at)} day(s) ago</p>
     <div class="grid2">
       <div class="panel"><h3 style="margin-top:0">Request</h3><dl>
         ${field("Requestor", r.name)}${field("Position/Designation", r.position)}${field("Office/Unit", r.office)}${field("Email (confirmed)", r.email)}
