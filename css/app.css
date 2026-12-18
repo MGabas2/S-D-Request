@@ -53,19 +53,41 @@ a:hover {
 }
 
 /* ── Banner + top bars ── */
+/* Banner: gold-toned campus photo fills the sides and fades to black
+   where the banner image begins (--bw is the banner's drawn width). */
 .brand-banner {
-  background: #000;
+  --bh: 240px;
+  --bw: min(100vw, calc(var(--bh) * 4));
   line-height: 0;
+  background:
+    linear-gradient(90deg,
+      rgba(0,0,0,.2) 0,
+      rgba(0,0,0,.75) calc(50% - var(--bw) / 2 - 120px),
+      #000 calc(50% - var(--bw) / 2 + 2px),
+      #000 calc(50% + var(--bw) / 2 - 2px),
+      rgba(0,0,0,.75) calc(50% + var(--bw) / 2 + 120px),
+      rgba(0,0,0,.2) 100%),
+    url("/img/campus-bg.webp") center 45% / cover no-repeat,
+    #000;
 }
 .brand-banner img {
   display: block;
   width: 100%;
-  max-width: 1440px;
+  max-width: var(--bw);
   height: auto;
-  max-height: 240px;
+  max-height: var(--bh);
   object-fit: contain;
   margin: 0 auto;
+  /* soften the banner's own left/right edges into the background */
+  -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 2.5%, #000 97.5%, transparent 100%);
+  mask-image: linear-gradient(90deg, transparent 0, #000 2.5%, #000 97.5%, transparent 100%);
 }
+/* when the banner fills the screen width there is nothing to blend into */
+@media (max-width: 960px) {
+  .brand-banner:not(.slim) img { -webkit-mask-image: none; mask-image: none; }
+}
+/* Staff pages: half-height banner so the work starts higher up */
+.brand-banner.slim { --bh: 120px; }
 .topnav,
 .staffbar {
   background: var(--night);

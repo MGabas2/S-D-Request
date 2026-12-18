@@ -64,7 +64,7 @@ function vHome() {
     <ol class="howto">
       <li><span class="num">1</span><span><b>Fill out a form</b>Choose a service or document request.</span></li>
       <li><span class="num">2</span><span><b>Confirm your email</b>We send a link to activate the request.</span></li>
-      <li><span class="num">3</span><span><b>Track and pick up</b>Claim the document at the QA Office.</span></li>
+      <li><span class="num">3</span><span><b>Track and pick up</b>Claim the document.</span></li>
     </ol>
     <div class="choices">
       <a class="choice" href="#service">${ICON.doc}<b>Service request</b>
