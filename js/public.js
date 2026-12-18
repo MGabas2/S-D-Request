@@ -241,6 +241,7 @@ function vService() {
       <fieldset class="sec"><legend>2 · Type of service</legend>
         <div class="optgrid">${SR_CHOICES.map((c, i) => `<label class="opt"><input type="radio" name="sr-choice" value="${esc(c)}" id="sr-choice-${i}"><span>${esc(c)}${c === "Documents for signature" ? "<small>May be forwarded to the Office of the President.</small>" : ""}</span></label>`).join("")}</div>
         <div class="err" id="sr-choice-e"></div>
+        <div class="callout" id="sr-sign-note" hidden><b>Note:</b> For communication letters, no need to print and submit to the Office of the President. Just upload your document here.</div>
         <label class="l" for="sr-purpose" style="margin-top:20px">Purpose of request</label><textarea id="sr-purpose" maxlength="1000"></textarea><div class="err" id="sr-purpose-e"></div>
       </fieldset>
       <fieldset class="sec"><legend>3 · Document</legend>
@@ -253,6 +254,9 @@ function vService() {
     ${SIDE}
     </div>`;
   startClock("sr"); mountCaptcha("sr");
+  document.getElementById("sr").addEventListener("change", () => {
+    document.getElementById("sr-sign-note").hidden = radio("sr-choice") !== "Documents for signature";
+  });
   document.getElementById("sr").addEventListener("submit", async (ev) => {
     ev.preventDefault();
     const btn = document.getElementById("sr-submit");
