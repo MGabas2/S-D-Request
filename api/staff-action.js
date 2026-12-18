@@ -49,10 +49,12 @@ export default async function handler(req, res) {
     }
     const r = Array.isArray(data) ? data[0] : null;
 
-    // Email the requester about every real status change (not the "needs signature" tick).
-    let emailed = false;
-    if (r && b.action !== "needs_president") {
-      const show = ["return", "reopen", "oop_return", "ready"].includes(b.action) && r.note; // notes meant for the requester
+    // Email the requester only when they have to act: pick it up, or fix and resubmit.
+    // Every other step shows on their tracking page. null = no email for this step.
+    let emailed = null;
+    if (r && ["released", "returned"].includes(r.status)) {
+      emailed = false;
+      const show = Boolean(r.note); // the "ready" or "return" note is meant for the requester
       try {
         await sendMail({
           to: r.email,

@@ -135,7 +135,7 @@ async function download(id, which, btn) {
 
 function actionsHtml(r) {
   const s = r.status;
-  if (s === "received") return `<p>Start working on this request. The requester will be emailed.</p><button type="button" class="dark" data-a="start">Start review</button>`;
+  if (s === "received") return `<p>Start working on this request.</p><button type="button" class="dark" data-a="start">Start review</button>`;
   if (s === "in_progress") return `
     <label class="opt"><input type="checkbox" id="needs-op" ${r.needs_president ? "checked" : ""}> Needs the President's signature</label>
     <div class="actions">
@@ -167,7 +167,7 @@ async function run(r, body, setErr) {
   const res = await api("/api/staff-action", { id: r.id, ...body }, await S.token());
   if (!res.ok) return setErr ? setErr("form", res.data.error || "Something went wrong.") : (flash(res.data.error || "Something went wrong."), false);
   await load(); detail(r.id);
-  flash(`${r.tracking_no}: ${STATUS[res.data.status] || "updated"}.${res.data.emailed ? " The requester was emailed." : " (The email to the requester couldn't be sent.)"}`);
+  flash(`${r.tracking_no}: ${STATUS[res.data.status] || "updated"}.${res.data.emailed === true ? " The requester was emailed." : res.data.emailed === false ? " (The email to the requester couldn't be sent.)" : ""}`);
   return true;
 }
 

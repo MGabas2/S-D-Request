@@ -23,7 +23,7 @@ const token = new URLSearchParams(location.hash.slice(1)).get("t") || "";
       <div class="panel" style="text-align:center">
         <h2 style="font-size:20px">Your tracking QR</h2>
         <div class="qr" id="qr"></div>
-        <p class="muted" style="font-size:14px;margin-bottom:0">Bookmark this page or screenshot the QR code to check back anytime. Keep it private. The document itself is picked up at the QA Office.</p>
+        <p class="muted" style="font-size:14px;margin-bottom:0">Bookmark this page or screenshot the QR code to check back anytime. Keep it private.</p>
       </div>
     </div>`;
   drawQR(document.getElementById("qr"), location.origin + "/track.html#t=" + encodeURIComponent(token), 180);

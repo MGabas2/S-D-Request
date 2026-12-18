@@ -20,6 +20,7 @@ export default async function handler(req, res) {
           "Your request has been received by the QA Office.",
           `Tracking number: ${r.tracking_no}`,
           "Check where your request is anytime: enter the tracking number under \"Track a request\" on the request page, or use the button below (it also shows a QR code). Finished documents are picked up in person at the QA Office.",
+          "We'll email you again when it's ready for pickup, or if it's returned to you with a note.",
         ],
         button: { label: "Open my tracking page", url: `${APP_URL}/track.html#t=${token}` },
       }).catch((e) => console.error("confirm mail", e));
